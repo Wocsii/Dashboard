@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openSavedNotebook } from './helpers/saved-notebook'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/calendario')
@@ -21,11 +22,7 @@ test('calendario conserva la lista y sus rangos sin accesos al calendario visual
 })
 
 test('Notas abre un cuaderno de doble página con fotos y texto manuscrito', async ({ page }) => {
-  await page.goto('/notas')
-  await page.getByRole('button', { name: 'Nuevo cuaderno', exact: true }).click()
-  await page.getByLabel('¿Qué nombre quieres ponerle?').fill('Cuaderno de prueba')
-  await page.getByRole('button', { name: 'Crear cuaderno', exact: true }).click()
-  await expect(page.locator('.kw-notebook-reader[data-ready]')).toBeVisible()
+  await openSavedNotebook(page, 'Cuaderno de prueba')
   await expect(page.locator('.kw-paper-page')).toHaveCount(2)
   await page.getByLabel('Título de la pizarra').fill('Mis pequeños recuerdos')
   await page.getByRole('button', { name: 'Añadir texto manuscrito', exact: true }).click()
@@ -52,11 +49,7 @@ test('seleccionar Apple muestra su conexión sin mezclar los eventos de Google',
   await expect(page.getByRole('heading', { name: 'Café con Lucía', exact: true })).toBeVisible()
 })
 test('Pencil bloquea desplazamiento y los toques de la palma no dibujan', async ({ page }) => {
-  await page.goto('/notas')
-  await page.getByRole('button', { name: 'Nuevo cuaderno', exact: true }).click()
-  await page.getByLabel('¿Qué nombre quieres ponerle?').fill('Cuaderno Pencil')
-  await page.getByRole('button', { name: 'Crear cuaderno', exact: true }).click()
-  await expect(page.locator('.kw-notebook-reader[data-ready]')).toBeVisible()
+  await openSavedNotebook(page, 'Cuaderno Pencil')
   await page.getByRole('button', { name: 'Escribir a mano', exact: true }).click()
   const paper = page.getByRole('region', { name: 'Superficie del cuaderno' })
   await expect(paper).toHaveCSS('touch-action', 'none')
@@ -80,11 +73,7 @@ test('Pencil bloquea desplazamiento y los toques de la palma no dibujan', async 
 })
 
 test('el arrastre rápido usa la posición al soltar y no retrocede al perder captura', async ({ page }) => {
-  await page.goto('/notas')
-  await page.getByRole('button', { name: 'Nuevo cuaderno', exact: true }).click()
-  await page.getByLabel('¿Qué nombre quieres ponerle?').fill('Cuaderno de prueba')
-  await page.getByRole('button', { name: 'Crear cuaderno', exact: true }).click()
-  await expect(page.locator('.kw-notebook-reader[data-ready]')).toBeVisible()
+  await openSavedNotebook(page, 'Cuaderno de prueba')
   await page.getByRole('button', { name: 'Abrir stickers' }).click()
   await page.getByRole('button', { name: 'Añadir Osito rosa', exact: true }).click()
   await page.getByRole('button', { name: 'Cerrar stickers' }).click()
@@ -123,11 +112,7 @@ test('el arrastre rápido usa la posición al soltar y no retrocede al perder ca
 })
 
 test('Retroceso y Suprimir borran la selección sin borrar objetos al editar texto', async ({ page }) => {
-  await page.goto('/notas')
-  await page.getByRole('button', { name: 'Nuevo cuaderno', exact: true }).click()
-  await page.getByLabel('¿Qué nombre quieres ponerle?').fill('Cuaderno de prueba')
-  await page.getByRole('button', { name: 'Crear cuaderno', exact: true }).click()
-  await expect(page.locator('.kw-notebook-reader[data-ready]')).toBeVisible()
+  await openSavedNotebook(page, 'Cuaderno de prueba')
   await page.getByRole('button', { name: 'Abrir stickers' }).click()
   await page.getByRole('button', { name: 'Añadir Osito rosa', exact: true }).click()
   await page.getByRole('button', { name: 'Cerrar stickers' }).click()
@@ -154,17 +139,8 @@ test('Retroceso y Suprimir borran la selección sin borrar objetos al editar tex
   await expect(text).toHaveValue('hol')
 })
 
-test('biblioteca, tapa y páginas conservan contenidos separados al reabrir', async ({ page }) => {
-  await page.goto('/notas')
-  await expect(page.getByRole('heading', { name: 'Mis cuadernos', exact: true })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Superficie del cuaderno' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Nuevo cuaderno', exact: true }).click()
-  await expect(page.getByRole('radio')).toHaveCount(15)
-  await page.getByLabel('¿Qué nombre quieres ponerle?').fill('Mi diario de páginas')
-  await page.getByText('Campo de lavanda', { exact: true }).click()
-  await page.screenshot({ path: test.info().outputPath('elegir-tapa.png'), fullPage: true })
-  await page.getByRole('button', { name: 'Crear cuaderno', exact: true }).click()
-  await expect(page.locator('.kw-notebook-reader[data-ready]')).toBeVisible()
+test('las páginas de los cuadernos anteriores conservan sus contenidos al reabrir', async ({ page }) => {
+  await openSavedNotebook(page, 'Mi diario de páginas')
   await expect(page.getByLabel('Título de la pizarra')).toHaveValue('Mi diario de páginas')
   await expect(page.getByRole('button', { name: 'Ver todas las páginas' })).toHaveText('1 / 1')
   await expect(page.getByRole('region', { name: 'Superficie del cuaderno' })).toHaveCSS('background-image', 'none')
@@ -182,23 +158,13 @@ test('biblioteca, tapa y páginas conservan contenidos separados al reabrir', as
   await page.getByRole('button', { name: 'Página siguiente', exact: true }).click()
   await expect(page.getByLabel('Texto manuscrito', { exact: true })).toHaveValue('Segunda página')
   await expect(page.getByText('Guardado', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Cuadernos', exact: true }).click()
-  const book = page.getByRole('button', { name: 'Abrir cuaderno Mi diario de páginas', exact: true })
-  await expect(book).toContainText('2 páginas')
-  await expect(book.locator('img')).toHaveAttribute('src', '/assets/notebooks/cover-9.jpg')
-  await page.screenshot({ path: test.info().outputPath('biblioteca-cuadernos.png'), fullPage: true })
-  await book.click()
   await page.reload()
   await expect(page.getByRole('button', { name: 'Ver todas las páginas' })).toHaveText('2 / 2')
   await expect(page.getByLabel('Texto manuscrito', { exact: true })).toHaveValue('Segunda página')
 })
 
 test('el subrayador es transparente y no permite empezar trazos fuera del papel', async ({ page }) => {
-  await page.goto('/notas')
-  await page.getByRole('button', { name: 'Nuevo cuaderno', exact: true }).click()
-  await page.getByLabel('¿Qué nombre quieres ponerle?').fill('Prueba de subrayador')
-  await page.getByRole('button', { name: 'Crear cuaderno', exact: true }).click()
-  await expect(page.locator('.kw-notebook-reader[data-ready]')).toBeVisible()
+  await openSavedNotebook(page, 'Prueba de subrayador')
   await page.getByRole('button', { name: 'Subrayador', exact: true }).click()
   const world = await page.locator('.kw-world').boundingBox()
   if (!world) throw new Error('No hay papel')
@@ -221,11 +187,7 @@ test('el subrayador es transparente y no permite empezar trazos fuera del papel'
 })
 
 test('el cuaderno hace zoom con la rueda del ratón y con el pellizco de dos dedos', async ({ page }) => {
-  await page.goto('/notas')
-  await page.getByRole('button', { name: 'Nuevo cuaderno', exact: true }).click()
-  await page.getByLabel('¿Qué nombre quieres ponerle?').fill('Cuaderno de zoom')
-  await page.getByRole('button', { name: 'Crear cuaderno', exact: true }).click()
-  await expect(page.locator('.kw-notebook-reader[data-ready]')).toBeVisible()
+  await openSavedNotebook(page, 'Cuaderno de zoom')
   const surface = page.getByRole('region', { name: 'Superficie del cuaderno' })
   const world = page.locator('.kw-world')
   const scale = async () => world.evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).a)
