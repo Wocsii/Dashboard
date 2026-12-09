@@ -11,6 +11,8 @@ export type ProjectStatus = 'active' | 'paused' | 'completed'
 export type FocusKind = 'focus' | 'short_break' | 'long_break'
 export type ExerciseMetric = 'weight' | 'repetitions' | 'minutes' | 'intensity' | 'distance'
 export type ExerciseConfig = { kind?: 'habit' | 'exercise' | 'study'; countAsFocus?: boolean; timeGoal?: { amount: number; unit: 'minutes' | 'hours' | 'pomodoros'; required: boolean }; volume?: { unit: string; target?: number }; weeklyTarget: number; metrics: { id: ExerciseMetric; target?: number }[] }
+/** Paso de una tarea (lista de comprobación dentro de la tarea). */
+export type TaskStep = { id: string; text: string; done: boolean }
 type ExerciseLogRow = { id: string; user_id: string; project_id: string; date: string; status: 'exercise' | 'rest'; values: Partial<Record<ExerciseMetric, number>> } & Timestamps
 
 type ProfileRow = { id: string; display_name: string | null; timezone: string } & Timestamps
@@ -49,6 +51,8 @@ type TaskRow = {
   position: number
   is_focus: boolean
   deleted_at?: string | null
+  /** Opcional: las bases sin la migración task_steps no lo tienen. */
+  steps?: TaskStep[]
   completed_at: string | null
 } & Timestamps
 type NoteRow = { id: string; user_id: string; title: string; content: string; pinned: boolean } & Timestamps

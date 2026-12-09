@@ -11,6 +11,7 @@ import type {
   SettingsInput,
   Task,
   TaskInput,
+  TaskStep,
   UserSettings,
 } from '@/types/domain'
 
@@ -24,8 +25,8 @@ export interface Repository {
   restoreTask(id: string): Promise<void>
   trashTasks(ids: string[]): Promise<void>
   saveGoogleFocusTask(input: { id: string; title: string; description: string; tags: string[] }): Promise<Task>
-  createTask(input: Partial<TaskInput> & { title: string; position?: number }): Promise<Task>
-  updateTask(id: string, patch: Partial<TaskInput> & { position?: number }): Promise<Task>
+  createTask(input: Partial<TaskInput> & { title: string; position?: number; steps?: TaskStep[] }): Promise<Task>
+  updateTask(id: string, patch: Partial<TaskInput> & { position?: number; steps?: TaskStep[] }): Promise<Task>
   deleteTask(id: string): Promise<void>
 
   listProjects(): Promise<Project[]>

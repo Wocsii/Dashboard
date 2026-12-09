@@ -63,4 +63,27 @@ describe('NotesPage', () => {
     expect(screen.queryByRole('button', { name: /Ideas para el portfolio/ })).not.toBeInTheDocument()
     expect(screen.getByText('2 notas')).toBeInTheDocument()
   })
+
+  it('crea una lista de tareas y marca cada una con un clic', async () => {
+    const user = userEvent.setup()
+    const { repo } = renderApp(<NotesPage />)
+    await screen.findByLabelText('Contenido de la nota')
+    await user.click(screen.getByRole('button', { name: /Nueva lista/ }))
+    const first = await screen.findByLabelText('Tarea de la nota')
+    await waitFor(() => expect(first).toHaveFocus())
+    await user.type(first, 'Comprar billetes{Enter}Llamar a casa')
+    expect(screen.getAllByLabelText('Tarea de la nota')).toHaveLength(2)
+    await user.click(screen.getByRole('checkbox', { name: 'Marcar como hecha «Comprar billetes»' }))
+    expect(screen.getByText(/1\/2 hechas/)).toBeInTheDocument()
+    await waitFor(async () => expect((await repo.listNotes()).find((n) => n.title === 'Lista de tareas')?.content).toBe('- [x] Comprar billetes\n- [ ] Llamar a casa'), { timeout: 3000 })
+  })
+
+  it('añade una lista debajo del texto de una nota existente', async () => {
+    const user = userEvent.setup()
+    const { repo } = renderApp(<NotesPage />)
+    await screen.findByLabelText('Contenido de la nota')
+    await user.click(screen.getByRole('button', { name: 'Añadir lista de tareas' }))
+    await user.type(await screen.findByLabelText('Tarea de la nota'), 'Elegir fotos')
+    await waitFor(async () => expect((await repo.listNotes()).find((n) => n.id === 'n1')?.content).toMatch(/Usar ilustraciones propias\.\nSección de proyectos con fotos grandes\.\n- \[ \] Elegir fotos$/), { timeout: 3000 })
+  })
 })

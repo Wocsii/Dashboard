@@ -5,7 +5,7 @@ export type { TaskStatus, TaskPriority, ProjectStatus, FocusKind } from './datab
 export type Task = Tables<'tasks'>
 export type Project = Tables<'projects'>
 export type ExerciseLog = Tables<'exercise_logs'>
-export type { ExerciseConfig, ExerciseMetric } from './database.types'
+export type { ExerciseConfig, ExerciseMetric, TaskStep } from './database.types'
 export type ExerciseLogInput = Pick<ExerciseLog, 'project_id' | 'date' | 'status' | 'values'>
 export type Note = Tables<'notes'>
 export type FocusSession = Tables<'focus_sessions'>

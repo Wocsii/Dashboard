@@ -10,7 +10,9 @@ import { ConfirmButton } from '@/components/ui/ConfirmButton'
 import { Field, Input, Select, TextArea } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { copy } from '@/config/copy.es'
-import type { Task, TaskInput, TaskPriority } from '@/types/domain'
+import type { Task, TaskInput, TaskPriority, TaskStep } from '@/types/domain'
+import { cleanSteps, stepsOf } from '@/lib/steps'
+import { StepsEditor } from './TaskSteps'
 import { useProjects } from '../projects/hooks'
 import { useCreateTask, useDeleteTask, useUpdateTask } from './hooks'
 
@@ -56,12 +58,16 @@ function TaskFields({ task, defaults, onDone, onCreated, userId }: FormProps & {
     return { title: values.title, description: values.description, status: values.status, priority: values.priority, due_date: values.due_date, tags: values.tags, project_id: values.project_id, is_focus: values.is_focus }
   })
   const set = <K extends keyof TaskInput>(k: K, v: TaskInput[K]) => setForm((f) => ({ ...f, [k]: v }))
+  const [steps, setSteps] = useState<TaskStep[]>(() => stepsOf(task))
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const title = form.title.trim()
     if (!title || !column) return
-    const payload: TaskInput = { ...form, title, status: task && !columnChanged ? form.status : column.status }
+    const cleaned = cleanSteps(steps)
+    // Los pasos solo se envían si cambian: así una base sin la columna «steps» sigue guardando lo demás.
+    const stepsChanged = JSON.stringify(cleaned) !== JSON.stringify(stepsOf(task))
+    const payload: TaskInput & { steps?: TaskStep[] } = { ...form, title, status: task && !columnChanged ? form.status : column.status, ...(stepsChanged ? { steps: cleaned } : {}) }
     if (task) update.mutate({ id: task.id, patch: payload }, { onSuccess: () => {
       if (columnChanged) assign(task.id, column.id)
       onDone()
@@ -82,6 +88,7 @@ function TaskFields({ task, defaults, onDone, onCreated, userId }: FormProps & {
       <Field label="Descripción">
         {(id) => <TextArea id={id} value={form.description} onChange={(e) => set('description', e.target.value)} placeholder="Detalles, enlaces, ideas…" />}
       </Field>
+      <StepsEditor steps={steps} onChange={setSteps} />
       <div className="grid grid-cols-2 gap-3">
         <Field label="Prioridad">
           {(id) => (

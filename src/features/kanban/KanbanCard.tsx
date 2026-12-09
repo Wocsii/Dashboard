@@ -5,6 +5,8 @@ import { cn } from '@/lib/cn'
 import type { Project, Task } from '@/types/domain'
 import { DueBadge, PriorityChip, ProjectDot } from '../tasks/TaskBits'
 import { TaskFocusButton } from '../focus/TaskFocusButton'
+import { stepsOf } from '@/lib/steps'
+import { StepProgress, TaskStepList } from '../tasks/TaskSteps'
 
 export function KanbanCardView({ task, project, dragging, overlay }: { task: Task; project?: Project; dragging?: boolean; overlay?: boolean }) {
   return (
@@ -27,10 +29,11 @@ export function KanbanCardView({ task, project, dragging, overlay }: { task: Tas
           <span className="line-clamp-2">{task.description}</span>
         </p>
       )}
-      {(task.due_date || project) && (
+      {!overlay && <TaskStepList task={task} max={6} className="mt-2.5" />}
+      {(task.due_date || project || stepsOf(task).length > 0) && (
         <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5">
           <ProjectDot project={project} />
-          <DueBadge task={task} />
+          <span className="flex items-center gap-3"><StepProgress steps={stepsOf(task)} /><DueBadge task={task} /></span>
         </div>
       )}
     </div>

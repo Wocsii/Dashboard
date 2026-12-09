@@ -2,7 +2,8 @@ import { isGoogleFocusTask } from '../google-tasks/task-link'
 import { useQuery } from '@tanstack/react-query'
 import { repo } from '@/data'
 import { useListMutation } from '@/data/optimistic'
-import type { Task, TaskInput } from '@/types/domain'
+import type { Task, TaskInput, TaskStep } from '@/types/domain'
+import { statusAfterSteps } from '@/lib/steps'
 
 export const tasksKey = ['tasks'] as const
 export const deletedTasksKey = ['deleted-tasks'] as const
@@ -11,7 +12,7 @@ export function useTasks({ includeGoogleFocus = false } = {}) {
   return useQuery({ queryKey: tasksKey, queryFn: () => repo().listTasks(), select: tasks => includeGoogleFocus ? tasks : tasks.filter(task => !isGoogleFocusTask(task)) })
 }
 
-type Patch = Partial<TaskInput> & { position?: number }
+type Patch = Partial<TaskInput> & { position?: number; steps?: TaskStep[] }
 
 export function useCreateTask() {
   return useListMutation<Patch & { title: string }, Task>({
@@ -61,5 +62,14 @@ export function useSetFocusTask() {
   return (id: string) => {
     for (const t of tasks) if (t.is_focus && t.id !== id) update.mutate({ id: t.id, patch: { is_focus: false } })
     update.mutate({ id, patch: { is_focus: true } })
+  }
+}
+
+/** Marca o desmarca pasos de una tarea con un clic; si con eso se terminan todos, la tarea queda completada. */
+export function useSaveTaskSteps() {
+  const update = useUpdateTask()
+  return (task: Task, steps: TaskStep[]) => {
+    const status = statusAfterSteps(task.status, steps)
+    update.mutate({ id: task.id, patch: status ? { steps, status } : { steps } })
   }
 }

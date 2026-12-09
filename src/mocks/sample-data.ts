@@ -41,7 +41,7 @@ export function buildSampleData(now = new Date()): SampleData {
 
   const tasks: Task[] = [
     t({ id: 't1', title: 'Terminar la portada del portfolio', description: 'Ajustar colores y elegir la foto principal.', priority: 'high', due_date: d(0), project_id: 'p-web', status: 'in_progress', is_focus: true, tags: ['diseño'], position: 1024 }),
-    t({ id: 't2', title: 'Reservar alojamiento en Alfama', priority: 'medium', due_date: d(2), project_id: 'p-viaje', position: 2048, tags: ['viaje'] }),
+    t({ id: 't2', title: 'Reservar alojamiento en Alfama', priority: 'medium', due_date: d(2), project_id: 'p-viaje', position: 2048, tags: ['viaje'], steps: [{ id: 't2-s1', text: 'Mirar fechas del vuelo', done: true }, { id: 't2-s2', text: 'Comparar tres apartamentos', done: false }, { id: 't2-s3', text: 'Pagar la reserva', done: false }] }),
     t({ id: 't3', title: 'Pagar la factura de internet', priority: 'urgent', due_date: d(-1), position: 3072, tags: ['casa'] }),
     t({ id: 't4', title: 'Escribir textos de la sección “Sobre mí”', priority: 'medium', due_date: d(0), project_id: 'p-web', position: 4096 }),
     t({ id: 't5', title: 'Comparar vuelos', priority: 'low', due_date: d(5), project_id: 'p-viaje', status: 'blocked', description: 'Esperando a confirmar fechas de vacaciones.', position: 5120 }),

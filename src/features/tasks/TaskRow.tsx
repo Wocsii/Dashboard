@@ -2,7 +2,10 @@ import { useToast } from '@/components/ui/Toast'
 import { useHabitProgress } from '../projects/useHabitProgress'
 import { useExerciseLogs, useExerciseMutations } from '../projects/exercise-hooks'
 import { todayISO } from '@/lib/dates'
-import { Star } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronDown, Star } from 'lucide-react'
+import { stepsOf } from '@/lib/steps'
+import { StepProgress, TaskStepList } from './TaskSteps'
 import { RoundCheck } from '@/components/ui/Checkbox'
 import { Chip } from '@/components/ui/Chip'
 import { copy } from '@/config/copy.es'
@@ -22,6 +25,8 @@ export function TaskRow({ task, project, compact }: { task: Task; project?: Proj
   const { data: logs = [] } = useExerciseLogs(habit)
   const { save, remove } = useExerciseMutations()
   const entry = logs.find((l) => l.project_id === project?.id && l.date === todayISO())
+  const steps = stepsOf(task)
+  const [open, setOpen] = useState(!compact)
   const done = habit ? entry?.status === 'exercise' && (!project?.exercise_config?.timeGoal?.required || progress.reached) : task.status === 'done'
   return (
     <li className="group flex items-start gap-3 rounded-tile px-3 py-2.5 transition-colors hover:bg-sky-50/80">
@@ -38,7 +43,8 @@ export function TaskRow({ task, project, compact }: { task: Task; project?: Proj
           }}
         />
       </div>
-      <button type="button" onClick={() => editTask(task)} className="min-w-0 flex-1 text-left">
+      <div className="min-w-0 flex-1">
+      <button type="button" onClick={() => editTask(task)} className="w-full text-left">
         <div className="flex items-center gap-2">
           {task.is_focus && <Star className="size-3.5 shrink-0 fill-sun text-sun" aria-label="Prioritaria" />}
           <span className={cn('truncate text-sm font-medium', done && 'text-muted line-through')}>{task.title}</span>
@@ -50,10 +56,21 @@ export function TaskRow({ task, project, compact }: { task: Task; project?: Proj
             <Chip tone={task.status === 'blocked' ? 'blush' : 'sky'}>{copy.status[task.status]}</Chip>
           ) : null}
           <DueBadge task={task} />
+          <StepProgress steps={steps} />
           <ProjectDot project={project} />
           {!compact && task.tags.map((t) => <span key={t} className="text-[11px] text-muted">#{t}</span>)}
         </div>
       </button>
+        {steps.length > 0 && (
+          <>
+            <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-muted hover:text-ink">
+              <ChevronDown className={cn('size-3 transition-transform', !open && '-rotate-90')} aria-hidden />
+              {open ? 'Ocultar pasos' : 'Ver pasos'}
+            </button>
+            {open && <TaskStepList task={task} className="mt-1.5 pl-1" />}
+          </>
+        )}
+      </div>
       <TaskFocusButton task={task} visible={habit} />
     </li>
   )

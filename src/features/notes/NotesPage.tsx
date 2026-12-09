@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { Pin, Plus, Search } from 'lucide-react'
+import { ListChecks, Pin, Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Field'
@@ -13,6 +13,7 @@ import { useCreateNote, useDeleteNote, useNotes } from './hooks'
 import { NoteEditor } from './NoteEditor'
 import { BoardEditor } from './BoardEditor'
 import { notebookBoard, readBoard, type Board } from './board'
+import { checklistProgress, readableNote } from './checklist'
 
 // Los cuadernos existentes conservan su formato; las notas nuevas vuelven a ser texto.
 function savedBoard(content: string): Board | null {
@@ -26,7 +27,7 @@ function savedBoard(content: string): Board | null {
 
 function preview(content: string): string {
   const board = savedBoard(content)
-  if (!board) return content
+  if (!board) return readableNote(content)
   const pages = notebookBoard(board).pages ?? []
   return pages.flatMap((page) => page.elements.map((element) => element.text ?? '')).filter(Boolean).join(' · ') || 'Cuaderno con dibujos e imágenes'
 }
@@ -47,6 +48,10 @@ export function NotesPage() {
 
   const newNote = () =>
     create.mutate(undefined, {
+      onSuccess: (n) => select(n.id),
+    })
+  const newList = () =>
+    create.mutate({ title: 'Lista de tareas', content: '- [ ] ' }, {
       onSuccess: (n) => select(n.id),
     })
 
@@ -74,9 +79,14 @@ export function NotesPage() {
         title="Notas"
         subtitle={`${visibleNotes.length} notas`}
         actions={
-          <Button onClick={newNote}>
-            <Plus className="size-4" /> Nueva nota
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="light" onClick={newList}>
+              <ListChecks className="size-4" /> Nueva lista
+            </Button>
+            <Button onClick={newNote}>
+              <Plus className="size-4" /> Nueva nota
+            </Button>
+          </div>
         }
       />
       {isLoading && <Spinner />}
@@ -104,7 +114,12 @@ export function NotesPage() {
                     <span className="truncate text-sm font-semibold">{n.title || 'Sin título'}</span>
                   </div>
                   <p className="mt-0.5 line-clamp-2 text-xs text-muted">{preview(n.content) || 'Vacía'}</p>
-                  <p className="mt-1 text-[10px] text-muted">{relativeDay(toISODate(new Date(n.updated_at)))}</p>
+                  <p className="mt-1 flex items-center gap-2 text-[10px] text-muted">
+                    {relativeDay(toISODate(new Date(n.updated_at)))}
+                    {!savedBoard(n.content) && checklistProgress(n.content).total > 0 && (
+                      <span className="inline-flex items-center gap-1 font-semibold text-ink-soft"><ListChecks className="size-3" aria-hidden />{checklistProgress(n.content).done}/{checklistProgress(n.content).total}</span>
+                    )}
+                  </p>
                 </button>
               </li>
             ))}
